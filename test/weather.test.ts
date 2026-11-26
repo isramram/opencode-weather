@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { getCityDailyForecast, getCityWeather, searchCities } from "../src/api.ts";
-import { c, colors } from "../src/colors.ts";
-import { getDefaultCity, loadConfig, saveConfig } from "../src/storage.ts";
-import { formatCityName, getWeatherDescription } from "../src/ui.ts";
+import { getCityDailyForecast, getCityWeather, searchCities } from "../src/api/index.ts";
+import { c, colors } from "../src/utils/colors.ts";
+import { getDefaultCity, loadConfig, saveConfig } from "../src/storage/index.ts";
+import { getWeatherDescription } from "../src/presentation/output.ts";
+import { formatCityName } from "../src/utils/format.ts";
 
 describe("Weather CLI core logic", () => {
   it("should apply ANSI color codes correctly", () => {

@@ -1,19 +1,6 @@
+import type { City } from "./City.ts";
+
 export type TemperatureUnit = "celsius" | "fahrenheit";
-
-export interface City {
-  id: number;
-  name: string;
-  latitude: number;
-  longitude: number;
-  country?: string;
-  admin1?: string; // Región o estado
-}
-
-export interface AppConfig {
-  defaultCityId?: number;
-  unit: TemperatureUnit;
-  cities: City[];
-}
 
 export interface GeocodingResult {
   id: number;
@@ -90,3 +77,4 @@ export interface CityDailyForecast {
   unit: string;
   days: DayForecast[];
 }
+

@@ -1,12 +1,5 @@
-import { resolve } from "node:path";
-import type { AppConfig, City } from "./types.ts";
-
-const CONFIG_PATH = resolve(process.cwd(), "weather-config.json");
-
-const DEFAULT_CONFIG: AppConfig = {
-  unit: "celsius",
-  cities: [],
-};
+import type { AppConfig } from "../types/index.ts";
+import { CONFIG_PATH, DEFAULT_CONFIG } from "../utils/constants.ts";
 
 export async function loadConfig(): Promise<AppConfig> {
   try {
@@ -33,7 +26,3 @@ export async function saveConfig(config: AppConfig): Promise<void> {
   await Bun.write(CONFIG_PATH, json);
 }
 
-export function getDefaultCity(config: AppConfig): City | undefined {
-  if (!config.defaultCityId) return undefined;
-  return config.cities.find((c) => c.id === config.defaultCityId);
-}

@@ -1,5 +1,6 @@
-import { c } from "./colors.ts";
-import type { City, CityDailyForecast, CityWeather, TemperatureUnit } from "./types.ts";
+import { c } from "../utils/colors.ts";
+import type { CityDailyForecast, CityWeather } from "../types/index.ts";
+import { formatCityName } from "../utils/format.ts";
 
 export function getWeatherDescription(code: number): { text: string; icon: string } {
   switch (code) {
@@ -55,38 +56,6 @@ export function getWeatherDescription(code: number): { text: string; icon: strin
   }
 }
 
-export function formatCityName(city: City): string {
-  const parts = [city.name];
-  const regionParts = [city.admin1, city.country].filter(Boolean);
-  if (regionParts.length > 0) {
-    parts.push(`(${regionParts.join(", ")})`);
-  }
-  return parts.join(" ");
-}
-
-export function printHeader(): void {
-  console.clear();
-  console.log(c.cyan("════════════════════════════════════════"));
-  console.log(c.boldCyan("         WEATHER CLI                    "));
-  console.log(c.cyan("════════════════════════════════════════"));
-}
-
-export function printMenu(citiesCount: number, unit: TemperatureUnit, defaultCityName?: string): void {
-  printHeader();
-  const unitSymbol = unit === "fahrenheit" ? "°F" : "°C";
-  const defaultLabel = defaultCityName ? ` [${defaultCityName}]` : " [No configurada]";
-
-  console.log(`  ${c.cyan("1.")} Clima de ciudad default${defaultLabel}`);
-  console.log(`  ${c.cyan("2.")} Clima de todas las ciudades (${citiesCount})`);
-  console.log(`  ${c.cyan("3.")} Buscar y agregar ciudad`);
-  console.log(`  ${c.cyan("4.")} Eliminar ciudad`);
-  console.log(`  ${c.cyan("5.")} Establecer ciudad default`);
-  console.log(`  ${c.cyan("6.")} Pronóstico de 7 días`);
-  console.log(`  ${c.cyan("8.")} Ajustes (${unitSymbol})`);
-  console.log(`  ${c.cyan("9.")} Salir`);
-  console.log(c.cyan("════════════════════════════════════════"));
-}
-
 export function printWeatherCard(weather: CityWeather, isDefault: boolean = false): void {
   const { icon, text } = getWeatherDescription(weather.weatherCode);
   const cityTitle = formatCityName(weather.city);
@@ -106,9 +75,7 @@ export function printAllWeather(weatherList: CityWeather[], defaultCityId?: numb
   }
 
   console.log("\n" + c.cyan("────────────────────────────────────────────────────────────────────────"));
-  console.log(
-    `${"Ciudad".padEnd(28)} | ${"Temp".padEnd(8)} | ${"Estado".padEnd(20)} | Def`
-  );
+  console.log(`${"Ciudad".padEnd(28)} | ${"Temp".padEnd(8)} | ${"Estado".padEnd(20)} | Def`);
   console.log(c.cyan("────────────────────────────────────────────────────────────────────────"));
 
   for (const w of weatherList) {
@@ -119,9 +86,7 @@ export function printAllWeather(weatherList: CityWeather[], defaultCityId?: numb
     const truncatedName = name.length > 27 ? `${name.substring(0, 24)}...` : name;
     const tempStr = `${w.temperature} ${w.unit}`;
 
-    console.log(
-      `${truncatedName.padEnd(28)} | ${c.yellow(tempStr.padEnd(8))} | ${label.padEnd(20)} |${isDefault}`
-    );
+    console.log(`${truncatedName.padEnd(28)} | ${c.yellow(tempStr.padEnd(8))} | ${label.padEnd(20)} |${isDefault}`);
   }
   console.log(c.cyan("────────────────────────────────────────────────────────────────────────\n"));
 }
@@ -163,3 +128,4 @@ export function printDailyForecast(forecast: CityDailyForecast): void {
   }
   console.log(c.cyan("└────────────┴─────────────┴───────────────────────────┴─────────────────\n"));
 }
+

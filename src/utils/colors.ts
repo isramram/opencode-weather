@@ -21,3 +21,4 @@ export const c = {
   dim: (text: string | number) => `${colors.dim}${text}${colors.reset}`,
   bold: (text: string | number) => `${colors.bold}${text}${colors.reset}`,
 };
+
