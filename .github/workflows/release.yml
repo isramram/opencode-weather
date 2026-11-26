@@ -26,7 +26,11 @@ jobs:
         id: vars
         shell: bash
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION=$(bun -e "import pkg from './package.json'; console.log(pkg.version ?? '')")
+          if [ -z "$VERSION" ] || [ "$VERSION" = "undefined" ] || [ "$VERSION" = "null" ]; then
+            echo "❌ No se pudo leer package.json.version"
+            exit 1
+          fi
           TAG="v$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
