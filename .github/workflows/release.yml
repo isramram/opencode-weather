@@ -1,0 +1,139 @@
+name: Release (multiplataforma v2)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare_release:
+    name: Preparar release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.vars.outputs.version }}
+      tag: ${{ steps.vars.outputs.tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Obtener versión desde package.json
+        id: vars
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Validar que el release no exista
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view "${{ steps.vars.outputs.tag }}" >/dev/null 2>&1; then
+            echo "❌ Ya existe un release para ${{ steps.vars.outputs.tag }}. Incrementa package.json version."
+            exit 1
+          fi
+
+      - name: Crear release (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "${{ steps.vars.outputs.tag }}" \
+            --title "Release ${{ steps.vars.outputs.tag }}" \
+            --notes "Release automático para versión ${{ steps.vars.outputs.version }}" \
+            --latest
+
+  build_and_upload:
+    name: Build & Upload (${{ matrix.os }})
+    needs: prepare_release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar dependencias
+        run: bun install
+
+      - name: Resolver nombre de asset
+        id: naming
+        shell: bash
+        run: |
+          VERSION="${{ needs.prepare_release.outputs.version }}"
+
+          OS_RAW="$(uname -s)"
+          ARCH_RAW="$(uname -m)"
+
+          case "$OS_RAW" in
+            Linux)   OS="linux" ;;
+            Darwin)  OS="macos" ;;
+            MINGW*|MSYS*|CYGWIN*|Windows_NT) OS="windows" ;;
+            *)       OS="$(echo "$OS_RAW" | tr '[:upper:]' '[:lower:]')" ;;
+          esac
+
+          case "$ARCH_RAW" in
+            x86_64|amd64) ARCH="x64" ;;
+            aarch64|arm64) ARCH="arm64" ;;
+            armv7l) ARCH="armv7" ;;
+            *) ARCH="$ARCH_RAW" ;;
+          esac
+
+          EXT=""
+          if [ "$OS" = "windows" ]; then
+            EXT=".exe"
+          fi
+
+          BIN_NAME="weather-${OS}-${ARCH}-v${VERSION}${EXT}"
+          SHA_NAME="${BIN_NAME}.sha256"
+
+          echo "bin_name=$BIN_NAME" >> "$GITHUB_OUTPUT"
+          echo "sha_name=$SHA_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build binario con Bun
+        shell: bash
+        run: |
+          bun build --compile ./index.ts --outfile "${{ steps.naming.outputs.bin_name }}"
+
+      - name: Generar checksum SHA256 (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          shasum -a 256 "${{ steps.naming.outputs.bin_name }}" > "${{ steps.naming.outputs.sha_name }}"
+
+      - name: Generar checksum SHA256 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $hash = Get-FileHash -Algorithm SHA256 "${{ steps.naming.outputs.bin_name }}"
+          "$($hash.Hash.ToLower())  ${{ steps.naming.outputs.bin_name }}" | Out-File -Encoding ascii "${{ steps.naming.outputs.sha_name }}"
+
+      - name: Subir binario al release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release upload "${{ needs.prepare_release.outputs.tag }}" "${{ steps.naming.outputs.bin_name }}" --clobber
+
+      - name: Subir checksum al release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release upload "${{ needs.prepare_release.outputs.tag }}" "${{ steps.naming.outputs.sha_name }}" --clobber
