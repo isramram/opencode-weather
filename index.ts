@@ -1,9 +1,11 @@
-import { getCityWeather, searchCities } from "./src/api.ts";
+import { getCityDailyForecast, getCityWeather, searchCities } from "./src/api.ts";
+import { c } from "./src/colors.ts";
 import { getDefaultCity, loadConfig, saveConfig } from "./src/storage.ts";
-import type { AppConfig, CityWeather } from "./src/types.ts";
+import type { AppConfig, City, CityWeather } from "./src/types.ts";
 import {
   formatCityName,
   printAllWeather,
+  printDailyForecast,
   printMenu,
   printWeatherCard,
 } from "./src/ui.ts";
@@ -15,7 +17,7 @@ function pause(): void {
 async function handleDefaultCityWeather(config: AppConfig): Promise<void> {
   const defaultCity = getDefaultCity(config);
   if (!defaultCity) {
-    console.log("\n⚠️  No tienes una ciudad por defecto configurada.");
+    console.log(c.yellow("\n⚠️  No tienes una ciudad por defecto configurada."));
     console.log("   Usa la opción 5 para establecerla o la opción 3 para agregar una.");
     pause();
     return;
@@ -26,14 +28,14 @@ async function handleDefaultCityWeather(config: AppConfig): Promise<void> {
     const weather = await getCityWeather(defaultCity, config.unit);
     printWeatherCard(weather, true);
   } catch (error) {
-    console.error(`\n❌ Error: ${error instanceof Error ? error.message : "Desconocido"}`);
+    console.error(`\n${c.red(`❌ Error: ${error instanceof Error ? error.message : "Desconocido"}`)}`);
   }
   pause();
 }
 
 async function handleAllCitiesWeather(config: AppConfig): Promise<void> {
   if (config.cities.length === 0) {
-    console.log("\n⚠️  No tienes ciudades registradas.");
+    console.log(c.yellow("\n⚠️  No tienes ciudades registradas."));
     console.log("   Usa la opción 3 para buscar y registrar ciudades.");
     pause();
     return;
@@ -61,9 +63,9 @@ async function handleAllCitiesWeather(config: AppConfig): Promise<void> {
   printAllWeather(weatherList, config.defaultCityId);
 
   if (errors.length > 0) {
-    console.log("⚠️  Algunas ciudades no pudieron ser consultadas:");
+    console.log(c.yellow("⚠️  Algunas ciudades no pudieron ser consultadas:"));
     for (const err of errors) {
-      console.log(`   - ${err}`);
+      console.log(c.red(`   - ${err}`));
     }
   }
 
@@ -82,23 +84,23 @@ async function handleAddCity(config: AppConfig): Promise<void> {
   try {
     const cities = await searchCities(query.trim(), 5);
     if (cities.length === 0) {
-      console.log(`No se encontraron resultados para "${query.trim()}".`);
+      console.log(c.yellow(`No se encontraron resultados para "${query.trim()}".`));
       pause();
       return;
     }
 
     console.log("\nCoincidencias encontradas:");
     cities.forEach((city, idx) => {
-      console.log(`  ${idx + 1}. ${formatCityName(city)}`);
+      console.log(`  ${c.cyan(`${idx + 1}.`)} ${formatCityName(city)}`);
     });
-    console.log("  0. Cancelar");
+    console.log(`  ${c.cyan("0.")} Cancelar`);
 
     const selectionStr = prompt("\nSelecciona el número de la ciudad a registrar: ");
     if (!selectionStr) return;
 
     const selection = parseInt(selectionStr.trim(), 10);
     if (isNaN(selection) || selection < 0 || selection > cities.length) {
-      console.log("Selección no válida.");
+      console.log(c.red("Selección no válida."));
       pause();
       return;
     }
@@ -114,7 +116,7 @@ async function handleAddCity(config: AppConfig): Promise<void> {
 
     const alreadyExists = config.cities.some((c) => c.id === selectedCity.id);
     if (alreadyExists) {
-      console.log(`\n⚠️  La ciudad "${selectedCity.name}" ya está registrada.`);
+      console.log(c.yellow(`\n⚠️  La ciudad "${selectedCity.name}" ya está registrada.`));
       pause();
       return;
     }
@@ -130,16 +132,16 @@ async function handleAddCity(config: AppConfig): Promise<void> {
     }
 
     await saveConfig(config);
-    console.log(`\n✅ Ciudad "${formatCityName(selectedCity)}" agregada correctamente.`);
+    console.log(`\n${c.green(`✅ Ciudad "${formatCityName(selectedCity)}" agregada correctamente.`)}`);
   } catch (error) {
-    console.error(`\n❌ Error en la búsqueda: ${error instanceof Error ? error.message : "Desconocido"}`);
+    console.error(`\n${c.red(`❌ Error en la búsqueda: ${error instanceof Error ? error.message : "Desconocido"}`)}`);
   }
   pause();
 }
 
 async function handleDeleteCity(config: AppConfig): Promise<void> {
   if (config.cities.length === 0) {
-    console.log("\n⚠️  No hay ciudades registradas para eliminar.");
+    console.log(c.yellow("\n⚠️  No hay ciudades registradas para eliminar."));
     pause();
     return;
   }
@@ -147,16 +149,16 @@ async function handleDeleteCity(config: AppConfig): Promise<void> {
   console.log("\nCiudades registradas:");
   config.cities.forEach((city, idx) => {
     const isDefault = city.id === config.defaultCityId ? " [DEFAULT]" : "";
-    console.log(`  ${idx + 1}. ${formatCityName(city)}${isDefault}`);
+    console.log(`  ${c.cyan(`${idx + 1}.`)} ${formatCityName(city)}${isDefault}`);
   });
-  console.log("  0. Cancelar");
+  console.log(`  ${c.cyan("0.")} Cancelar`);
 
   const selectionStr = prompt("\nSelecciona el número de la ciudad que deseas eliminar: ");
   if (!selectionStr) return;
 
   const selection = parseInt(selectionStr.trim(), 10);
   if (isNaN(selection) || selection < 0 || selection > config.cities.length) {
-    console.log("Selección no válida.");
+    console.log(c.red("Selección no válida."));
     pause();
     return;
   }
@@ -179,13 +181,13 @@ async function handleDeleteCity(config: AppConfig): Promise<void> {
   }
 
   await saveConfig(config);
-  console.log(`\n✅ Ciudad "${removed?.name}" eliminada correctamente.`);
+  console.log(`\n${c.green(`✅ Ciudad "${removed?.name}" eliminada correctamente.`)}`);
   pause();
 }
 
 async function handleSetDefaultCity(config: AppConfig): Promise<void> {
   if (config.cities.length === 0) {
-    console.log("\n⚠️  No hay ciudades registradas. Primero agrega una con la opción 3.");
+    console.log(c.yellow("\n⚠️  No hay ciudades registradas. Primero agrega una con la opción 3."));
     pause();
     return;
   }
@@ -193,16 +195,16 @@ async function handleSetDefaultCity(config: AppConfig): Promise<void> {
   console.log("\nSelecciona la nueva ciudad por defecto:");
   config.cities.forEach((city, idx) => {
     const isDefault = city.id === config.defaultCityId ? " (Actual default)" : "";
-    console.log(`  ${idx + 1}. ${formatCityName(city)}${isDefault}`);
+    console.log(`  ${c.cyan(`${idx + 1}.`)} ${formatCityName(city)}${isDefault}`);
   });
-  console.log("  0. Cancelar");
+  console.log(`  ${c.cyan("0.")} Cancelar`);
 
   const selectionStr = prompt("\nSelecciona el número: ");
   if (!selectionStr) return;
 
   const selection = parseInt(selectionStr.trim(), 10);
   if (isNaN(selection) || selection < 0 || selection > config.cities.length) {
-    console.log("Selección no válida.");
+    console.log(c.red("Selección no válida."));
     pause();
     return;
   }
@@ -218,29 +220,82 @@ async function handleSetDefaultCity(config: AppConfig): Promise<void> {
 
   config.defaultCityId = selected.id;
   await saveConfig(config);
-  console.log(`\n✅ "${selected.name}" ha sido establecida como ciudad por defecto.`);
+  console.log(`\n${c.green(`✅ "${selected.name}" ha sido establecida como ciudad por defecto.`)}`);
+  pause();
+}
+
+async function handleSevenDayForecast(config: AppConfig): Promise<void> {
+  if (config.cities.length === 0) {
+    console.log(c.yellow("\n⚠️  No tienes ciudades registradas."));
+    console.log("   Usa la opción 3 para buscar y registrar ciudades.");
+    pause();
+    return;
+  }
+
+  let targetCity: City | undefined;
+
+  const defaultCity = getDefaultCity(config);
+
+  if (config.cities.length === 1 && defaultCity) {
+    targetCity = defaultCity;
+  } else {
+    console.log("\nSelecciona la ciudad para consultar el pronóstico de 7 días:");
+    config.cities.forEach((city, idx) => {
+      const isDefault = city.id === config.defaultCityId ? " [DEFAULT]" : "";
+      console.log(`  ${c.cyan(`${idx + 1}.`)} ${formatCityName(city)}${isDefault}`);
+    });
+    console.log(`  ${c.cyan("0.")} Cancelar`);
+
+    const selectionStr = prompt("\nSelecciona el número de la ciudad: ");
+    if (!selectionStr) return;
+
+    const selection = parseInt(selectionStr.trim(), 10);
+    if (isNaN(selection) || selection < 0 || selection > config.cities.length) {
+      console.log(c.red("Selección no válida."));
+      pause();
+      return;
+    }
+
+    if (selection === 0) {
+      console.log("Operación cancelada.");
+      pause();
+      return;
+    }
+
+    targetCity = config.cities[selection - 1];
+  }
+
+  if (!targetCity) return;
+
+  console.log(`\n⏳ Obteniendo pronóstico de 7 días para ${formatCityName(targetCity)}...`);
+  try {
+    const forecast = await getCityDailyForecast(targetCity, config.unit);
+    printDailyForecast(forecast);
+  } catch (error) {
+    console.error(`\n${c.red(`❌ Error: ${error instanceof Error ? error.message : "Desconocido"}`)}`);
+  }
   pause();
 }
 
 async function handleSettings(config: AppConfig): Promise<void> {
-  console.log("\n════════════════════════════════════════");
-  console.log("            AJUSTES                     ");
-  console.log("════════════════════════════════════════");
+  console.log("\n" + c.cyan("════════════════════════════════════════"));
+  console.log(c.boldCyan("            AJUSTES                     "));
+  console.log(c.cyan("════════════════════════════════════════"));
   console.log(`Unidad actual: ${config.unit === "celsius" ? "Celsius (°C)" : "Fahrenheit (°F)"}\n`);
-  console.log("  1. Celsius (°C)");
-  console.log("  2. Fahrenheit (°F)");
-  console.log("  0. Volver");
-  console.log("════════════════════════════════════════");
+  console.log(`  ${c.cyan("1.")} Celsius (°C)`);
+  console.log(`  ${c.cyan("2.")} Fahrenheit (°F)`);
+  console.log(`  ${c.cyan("0.")} Volver`);
+  console.log(c.cyan("════════════════════════════════════════"));
 
   const option = prompt("Selecciona una opción: ");
   if (option?.trim() === "1") {
     config.unit = "celsius";
     await saveConfig(config);
-    console.log("✅ Unidad establecida en Celsius (°C).");
+    console.log(c.green("✅ Unidad establecida en Celsius (°C)."));
   } else if (option?.trim() === "2") {
     config.unit = "fahrenheit";
     await saveConfig(config);
-    console.log("✅ Unidad establecida en Fahrenheit (°F).");
+    console.log(c.green("✅ Unidad establecida en Fahrenheit (°F)."));
   } else {
     console.log("Sin cambios.");
   }
@@ -278,15 +333,18 @@ async function main(): Promise<void> {
       case "5":
         await handleSetDefaultCity(config);
         break;
+      case "6":
+        await handleSevenDayForecast(config);
+        break;
       case "8":
         await handleSettings(config);
         break;
       case "9":
-        console.log("\nSaliendo de WEATHER CLI... ¡Hasta luego! 👋\n");
+        console.log(`\n${c.cyan("Saliendo de WEATHER CLI... ¡Hasta luego! 👋\n")}`);
         process.exit(0);
         break;
       default:
-        console.log("\n❌ Opción no válida. Por favor, selecciona una opción del menú.");
+        console.log(`\n${c.red("❌ Opción no válida. Por favor, selecciona una opción del menú.")}`);
         pause();
         break;
     }

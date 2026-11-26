@@ -54,3 +54,39 @@ export interface CityWeather {
   weatherCode: number;
   time: string;
 }
+
+export interface DailyUnits {
+  time: string;
+  weather_code: string;
+  temperature_2m_max: string;
+  temperature_2m_min: string;
+}
+
+export interface DailyData {
+  time: string[];
+  weather_code: number[];
+  temperature_2m_max: number[];
+  temperature_2m_min: number[];
+}
+
+export interface DailyForecastResponse {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  daily_units: DailyUnits;
+  daily: DailyData;
+}
+
+export interface DayForecast {
+  date: string;
+  dayName: string;
+  maxTemp: number;
+  minTemp: number;
+  weatherCode: number;
+}
+
+export interface CityDailyForecast {
+  city: City;
+  unit: string;
+  days: DayForecast[];
+}

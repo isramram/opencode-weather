@@ -1,9 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import { getCityWeather, searchCities } from "../src/api.ts";
+import { getCityDailyForecast, getCityWeather, searchCities } from "../src/api.ts";
+import { c, colors } from "../src/colors.ts";
 import { getDefaultCity, loadConfig, saveConfig } from "../src/storage.ts";
 import { formatCityName, getWeatherDescription } from "../src/ui.ts";
 
 describe("Weather CLI core logic", () => {
+  it("should apply ANSI color codes correctly", () => {
+    expect(c.cyan("test")).toBe(`${colors.cyan}test${colors.reset}`);
+    expect(c.yellow(20)).toBe(`${colors.yellow}20${colors.reset}`);
+    expect(c.green("ok")).toBe(`${colors.green}ok${colors.reset}`);
+    expect(c.red("err")).toBe(`${colors.red}err${colors.reset}`);
+  });
   it("should get weather description for code 0", () => {
     const desc = getWeatherDescription(0);
     expect(desc.text).toBe("Cielo despejado");
@@ -43,6 +50,29 @@ describe("Weather CLI core logic", () => {
     expect(weather.city.name).toBe("Ottawa");
     expect(typeof weather.temperature).toBe("number");
     expect(weather.unit).toBe("°C");
+  });
+
+  it("should fetch 7-day weather forecast for a city", async () => {
+    const forecast = await getCityDailyForecast(
+      {
+        id: 1,
+        name: "Ottawa",
+        latitude: 45.41117,
+        longitude: -75.69812,
+      },
+      "celsius"
+    );
+    expect(forecast.city.name).toBe("Ottawa");
+    expect(forecast.days.length).toBeGreaterThanOrEqual(7);
+    expect(forecast.unit).toBe("°C");
+
+    const firstDay = forecast.days[0];
+    expect(firstDay).toBeDefined();
+    expect(firstDay?.date).toBeDefined();
+    expect(firstDay?.dayName.length).toBeGreaterThan(0);
+    expect(typeof firstDay?.maxTemp).toBe("number");
+    expect(typeof firstDay?.minTemp).toBe("number");
+    expect(typeof firstDay?.weatherCode).toBe("number");
   });
 
   it("should manage storage and default city correctly", async () => {
