@@ -7,7 +7,9 @@
     "start": "bun run index.ts",
     "test": "bun test",
     "typecheck": "bun check",
-    "build": "bun build --compile ./index.ts --outfile weather.exe",
+    "verify": "bun run typecheck && bun run test",
+    "build:win": "bun build --compile ./index.ts --outfile weather.exe",
+    "build": "bun run verify && bun run build:win",
     "dev": "bun run index.ts"
   },
   "devDependencies": {
